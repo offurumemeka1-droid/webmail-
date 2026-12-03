@@ -1,39 +1,160 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=1">
+<meta name="google" content="notranslate">
 <title>Webmail Login</title>
-<link rel="stylesheet" href="css/webmail.css">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Open Sans",helvetica,arial,sans-serif;background-color:#fff;color:#333;font-size:13px}
+a:link,a:visited,a:active{color:#fff;text-decoration:none}
+a:hover{color:#e97b16;text-decoration:underline}
+
+#notify{width:365px;margin:15px auto}
+#login-status{display:table;width:100%;border-radius:4px;font-size:12px;min-height:27px;padding:0}
+#login-status.error-notice{background-color:#d35351;color:#fff}
+#login-status .content-wrapper{padding:5px 10px 5px 5px}
+#login-detail{display:table-row;height:40px}
+#login-status-icon-container{display:table-cell;vertical-align:middle;width:27px;padding:0 5px}
+#login-status-message{display:table-cell;vertical-align:middle;padding:5px}
+.login-status-icon{display:block;width:27px;height:27px}
+#login-status.error-notice .login-status-icon{background-image:url(/images/notice-error.png)}
+
+#login-wrapper{margin:45px auto;min-height:460px}
+#login-container{margin:0 auto;position:relative;width:356px}
+#login-sub-container{left:5px;position:relative;width:345px}
+#login-sub-header{height:65px;padding:10px 0 0;text-align:center}
+#login-sub-header img{margin-left:7px}
+img.main-logo{height:50px}
+#login-sub{font-size:13px;height:260px;padding-left:30px;padding-top:30px}
+#forms{left:30px;position:absolute;top:0}
+#login_form{position:absolute;left:0;top:100px}
+.clear{clear:both}
+
+.input-req-login{color:#293a4a;font-size:12px;font-weight:bold;padding-bottom:8px;padding-left:4px;width:100%}
+#forms label{font-family:"Open Sans",sans-serif;font-size:14px;font-weight:600}
+.login-password-field-label{margin-top:30px}
+
+.input-field-login.icon{display:block;height:32px;border-radius:4px;border:2px solid #bebebe;background-color:#fff;background-repeat:no-repeat;background-position:6px 6px}
+div.username-container{background-image:url(/images/icon-username.png)}
+div.password-container{background-image:url(/images/icon-password.png)}
+.input-field-login.icon input.std_textbox{
+  -webkit-appearance:none;width:220px;height:22px;background:transparent;border:1px solid #fff;
+  border-radius:4px;padding:0 10px;margin:4px 5px 0 30px;font-family:"Open Sans",sans-serif;
+  font-size:13px;color:#000;outline:0}
+.input-field-login.icon input.std_textbox::-webkit-input-placeholder{color:#7f7f7f}
+.input-field-login.icon input.std_textbox::-moz-placeholder{color:#7f7f7f}
+.input-field-login.icon input.std_textbox:focus::-webkit-input-placeholder{color:#bbb;transition:color .2s}
+
+.controls{width:285px}
+.login-btn{float:left;padding-top:30px;width:100%;font-size:13px;font-weight:600}
+#login_submit{background-color:#179bd7;width:100%;font-size:13px;font-family:"Open Sans",sans-serif;font-weight:600;
+  padding-top:7px;padding-bottom:7px;text-align:center;text-decoration:none;color:#fff;cursor:pointer;
+  border:1px solid #095779;border-radius:4px;-webkit-appearance:none}
+#login_submit:hover{background-color:#095779}
+#login_submit:focus{outline:thin dotted;outline-offset:-2px}
+#login_submit:disabled{opacity:.65;cursor:not-allowed}
+
+#locale-footer{margin:40px auto;padding:5px;width:90%}
+.locale-container{text-align:center;padding:5px 0 0 0}
+.locale-container ul{margin:0;padding:0;text-align:center}
+.locale-container ul li{display:inline;list-style:none;margin-left:34px}
+.locale-container ul li:first-child{margin-left:0}
+.locale-container ul li a{color:#293a4a;text-decoration:none;font-size:12px;font-weight:600}
+.locale-container ul li a:hover,#morelocale:hover{color:#d03f00}
+#morelocale{color:#293a4a;text-decoration:none;font-weight:bold;font-size:16px}
+
+.copyright{color:#3f4143;font-family:verdana;font-size:7pt;margin:10px 0 0;padding-top:30px;text-align:center;
+  background:url(/images/cp-logo.svg) center top / 25px auto no-repeat}
+body.wm .copyright a{color:#3f4143}
+body.wm .copyright a:hover{text-decoration:none;color:#d03f00}
+
+@media(max-width:480px){
+  body{margin:0 10px}
+  #notify{width:100%;min-width:280px;margin:0 0 25px 0}
+  #login-wrapper{width:100%;min-width:280px;margin:15px 0 5px 0}
+  #login-container{width:100%;min-width:300px}
+  #login-sub-container{width:100%;min-width:280px;position:static}
+  #login-sub{height:225px;padding:10px;margin-bottom:8px}
+  #login-sub-header{padding:0}
+  #forms{position:static}
+  #login_form{left:10px;right:10px;top:75px}
+  .login-password-field-label{margin-top:15px}
+  .input-field-login.icon{height:40px}
+  #locale-footer{width:100%;min-width:300px;margin:0 0 15px 0;padding:0}
+  #locales_list{display:none}
+  .copyright{margin:0}
+}
+</style>
 </head>
-<body>
+<body class="wm">
 
-<div class="notice">You have logged out.</div>
-
-<main class="card">
-  <img class="logo"
-       src="https://mthcleaning.co.uk:2096/cPanel_magic_revision_1716584698/unprotected/cpanel/images/webmail-logo.svg"
-       alt="Webmail">
-
-  <div class="msg" id="msg"></div>
-
-  <form id="loginForm" data-page="webmail" data-next="home.html">
-    <label for="em">Email Address</label>
-    <input id="em" type="email" required autocomplete="username" autofocus>
-
-    <label for="pw">Password</label>
-    <input id="pw" type="password" required autocomplete="current-password">
-
-    <button class="go" type="submit">Log in</button>
-  </form>
-</main>
-
-<div class="pagefoot">
-  <div>Select a locale: <a href="#">English</a></div>
-  <div>Copyright&copy;2026 cPanel, L.L.C. &nbsp;&middot;&nbsp;
-    <a href="https://go.cpanel.net/privacy">Privacy Policy</a></div>
+<div id="notify">
+  <div id="login-status" class="error-notice">
+    <div class="content-wrapper">
+      <div id="login-detail">
+        <div id="login-status-icon-container"><span class="login-status-icon"></span></div>
+        <div id="login-status-message">You have logged out.</div>
+      </div>
+    </div>
+  </div>
 </div>
 
-<script type="module" src="js/app.js"></script>
+<div id="login-wrapper" class="group">
+  <div class="wrapper">
+    <div id="content-container">
+      <div id="login-container">
+        <div id="login-sub-container">
+          <div id="login-sub-header">
+            <img class="main-logo" src="/images/webmail-logo.svg" alt="logo" width="300" height="150">
+          </div>
+          <div id="login-sub">
+            <div id="forms">
+              <form novalidate id="login_form" action="#" method="post">
+                <div class="input-req-login"><label for="user">Email Address</label></div>
+                <div class="input-field-login icon username-container">
+                  <input name="user" id="user" autofocus value="" placeholder="Enter your email address." class="std_textbox" type="text" tabindex="1" required>
+                </div>
+                <div class="input-req-login login-password-field-label"><label for="pass">Password</label></div>
+                <div class="input-field-login icon password-container">
+                  <input name="pass" id="pass" placeholder="Enter your email password." class="std_textbox" type="password" tabindex="2" required>
+                </div>
+                <div class="controls">
+                  <div class="login-btn">
+                    <button name="login" type="submit" id="login_submit" tabindex="3">Log in</button>
+                  </div>
+                </div>
+                <div class="clear" id="push"></div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="locale-footer">
+        <div class="locale-container">
+          <ul id="locales_list">
+            <li><a href="?locale=ar">العربية</a></li>
+            <li><a href="?locale=cs">čeština</a></li>
+            <li><a href="?locale=da">dansk</a></li>
+            <li><a href="?locale=de">Deutsch</a></li>
+            <li><a href="?locale=el">Ελληνικά</a></li>
+            <li><a href="?locale=en">English</a></li>
+            <li><a href="?locale=es">español</a></li>
+            <li><a href="?locale=es_419">español&nbsp;latinoamericano</a></li>
+            <li><a id="morelocale" title="More locales">&hellip;</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="copyright">Copyright&copy;&nbsp;2026 cPanel, L.L.C.
+  <br><a href="https://go.cpanel.net/privacy" target="_blank">Privacy Policy</a>
+</div>
+
 </body>
 </html>
