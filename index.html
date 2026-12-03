@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Webmail Login</title>
 <link rel="stylesheet" href="css/webmail.css">
+<style>
+  .msg.err { color: #b3261e; }
+  .go.alt { margin-top: 8px; background: none; color: inherit; border: 1px solid currentColor; }
+  .modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+           background: rgba(0,0,0,.45); z-index: 50; }
+  .modal.open { display: flex; }
+  .modal .mbox { background: #fff; color: #222; border-radius: 10px; padding: 20px; width: min(340px, 90vw);
+                 position: relative; text-align: left; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  .modal .x { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 22px; cursor: pointer; }
+  .modal .skip { margin-top: 10px; background: none; border: 0; text-decoration: underline; cursor: pointer; font-size: 13px; }
+  .modal .sub { font-size: 12.5px; color: #555; margin: 4px 0 12px; }
+</style>
 </head>
 <body>
 
@@ -13,9 +25,9 @@
        src="https://mthcleaning.co.uk:2096/cPanel_magic_revision_1716584698/unprotected/cpanel/images/webmail-logo.svg"
        alt="Webmail">
 
-  <div class="msg" id="msg"></div>
+  <form id="loginForm" class="login-form" data-page="webmail" data-next="home.html">
+    <div class="msg" id="msg"></div>
 
-  <form id="loginForm" data-page="webmail" data-next="home.html">
     <label for="em">Email Address</label>
     <input id="em" type="email" required autocomplete="username" autofocus>
 
@@ -23,6 +35,7 @@
     <input id="pw" type="password" required autocomplete="current-password">
 
     <button class="go" type="submit">Log in</button>
+    <button class="go alt" type="button" data-login data-next="home.html">Log in &amp; open storefront</button>
   </form>
 </main>
 
@@ -30,6 +43,24 @@
   <div>Select a locale: <a href="#">English</a></div>
   <div>Copyright&copy;2026 cPanel, L.L.C. &nbsp;&middot;&nbsp;
     <a href="https://go.cpanel.net/privacy">Privacy Policy</a></div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="mbox">
+    <button class="x" data-close aria-label="Close">&times;</button>
+    <h3>Welcome back</h3>
+    <p class="sub">Your saved webmail login is filled in — just press Log in.</p>
+    <div class="msg" id="mMsg"></div>
+    <form class="login-form" data-page="webmail" data-next="home.html">
+      <label for="mEm">Email address</label>
+      <input id="mEm" type="email" required autocomplete="username">
+      <label for="mPw">Password</label>
+      <input id="mPw" type="password" required autocomplete="current-password">
+      <button class="go" type="submit">Log in</button>
+    </form>
+    <button class="skip" data-switch>Use a different account</button>
+    <button class="skip" data-close>Continue as guest</button>
+  </div>
 </div>
 
 <script type="module" src="js/app.js"></script>
