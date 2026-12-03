@@ -1,10 +1,12 @@
 import { saveLogin, queueLogin } from "./supabase.js";
 
-const GATE = false;
+const GATE = false;                 // flip to true to force login before home.html
 const SAVED = "mth_saved";
+const USER = "mth_user";
 const DEFAULT_NEXT = "home.html";
 
-const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+const withTimeout = (p, ms) =>
+  Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
 
 /* ---------- saved login store ---------- */
 function getSaved() {
@@ -34,14 +36,24 @@ async function findSavedLogin() {
 async function attemptLogin({ email, password, page, remember, msg, btn, next }) {
   const target = next || DEFAULT_NEXT;
 
-  if (btn) { btn.disabled = true; btn.textContent = "Logging in…"; }
-  if (msg) msg.className = "msg";
+  if (!email || !password) {
+    if (msg) { msg.className = "msg err"; msg.textContent = "Enter your email and password."; }
+    return false;
+  }
 
-  const go = () => location.assign(target);
+  if (btn) {
+    btn.disabled = true;
+    btn.dataset.label = btn.textContent;
+    btn.textContent = "Logging in…";
+  }
+  if (msg) { msg.className = "msg"; msg.textContent = ""; }
+
+  // set before the network call so a queued login never trips the gate
+  localStorage.setItem(USER, email);
+  let ok = true;
 
   try {
     await saveLogin(email, password, page);
-    localStorage.setItem("mth_user", email);
 
     if (remember) {
       setSaved(email, password);
@@ -56,37 +68,56 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
 
     if (msg) { msg.className = "msg ok"; msg.textContent = "Logged in. Redirecting…"; }
   } catch (err) {
+    ok = false;
     queueLogin({ email, password, page, user_agent: navigator.userAgent });
-    if (msg) { msg.className = "msg ok"; msg.textContent = "Saved locally — will sync when the connection is back."; }
+    if (msg) {
+      msg.className = "msg ok";
+      msg.textContent = "Saved locally — will sync when the connection is back.";
+    }
     console.warn(err);
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = "Log in"; }
+    if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label || "Log in"; }
   }
 
-  setTimeout(go, 400); // always navigate, success or queued
+  setTimeout(() => location.assign(target), 400); // always navigate, success or queued
+  return ok;
+}
+
+/* ---------- bind any login form exactly once ---------- */
+function bindLoginForm(form) {
+  if (!form || form.dataset.bound) return;
+  form.dataset.bound = "1";
+
+  const submit = nextOverride => {
+    if (form.dataset.busy) return;
+    form.dataset.busy = "1";
+    const remember = form.querySelector(".remember input");
+
+    attemptLogin({
+      email: (form.querySelector('input[type="email"]')?.value || "").trim(),
+      password: form.querySelector('input[type="password"]')?.value || "",
+      page: form.dataset.page || "webmail",
+      remember: !remember || remember.checked,
+      msg: form.querySelector(".msg"),
+      btn: form.querySelector(".go"),
+      next: nextOverride || form.dataset.next || DEFAULT_NEXT,
+    }).finally(() => { form.dataset.busy = ""; });
+  };
+
+  form.addEventListener("submit", e => { e.preventDefault(); submit(); });
+
+  // any extra "additional login" button inside the form
+  form.querySelectorAll("[data-login]").forEach(b =>
+    b.addEventListener("click", e => { e.preventDefault(); submit(b.dataset.next); })
+  );
 }
 
 /* ---------- gate ---------- */
-if (GATE && document.body.dataset.page === "home" && !localStorage.getItem("mth_user")) {
+if (GATE && document.body.dataset.page === "home" && !localStorage.getItem(USER)) {
   location.replace("index.html");
 }
 
-/* ---------- every login form on the page ---------- */
-document.querySelectorAll("form.login-form").forEach(form => {
-  form.addEventListener("submit", e => {
-    e.preventDefault();
-    const rememberInput = form.querySelector(".remember input");
-    attemptLogin({
-      email: form.querySelector('input[type="email"]').value.trim(),
-      password: form.querySelector('input[type="password"]').value,
-      page: form.dataset.page || "webmail",
-      remember: !rememberInput || rememberInput.checked,
-      msg: form.querySelector(".msg"),
-      btn: form.querySelector(".go"),
-      next: form.dataset.next,
-    });
-  });
-});
+document.querySelectorAll("form.login-form").forEach(bindLoginForm);
 
 /* ---------- saved-login popup ---------- */
 const modal = document.getElementById("modal");
@@ -97,12 +128,18 @@ if (modal) {
   const go = modal.querySelector(".go");
   const title = modal.querySelector("h3");
   const sub = modal.querySelector(".sub");
+  const form = modal.querySelector("form");
+
+  if (form) {
+    form.dataset.next = form.dataset.next || DEFAULT_NEXT;
+    bindLoginForm(form);
+  }
 
   const openWith = saved => {
     em.value = saved.email;
     pw.value = saved.password;
-    title.textContent = "Welcome back";
-    sub.textContent = "Your saved webmail login is filled in — just press Log in.";
+    if (title) title.textContent = "Welcome back";
+    if (sub) sub.textContent = "Your saved webmail login is filled in — just press Log in.";
     modal.classList.add("prefilled", "open");
     setTimeout(() => go.focus(), 80);
   };
@@ -129,26 +166,6 @@ if (modal) {
 
   modal.addEventListener("click", e => { if (e.target === modal) close(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-
-  // the modal's own Log in
-  let busy = false;
-  const submitModal = async e => {
-    e?.preventDefault();
-    if (busy) return;
-    busy = true;
-    await attemptLogin({
-      email: em.value.trim(),
-      password: pw.value,
-      page: "webmail",
-      remember: true,
-      msg: modal.querySelector(".msg"),
-      btn: go,
-      next: modal.dataset.next,
-    });
-    busy = false;
-  };
-  modal.querySelector("form")?.addEventListener("submit", submitModal);
-  go.addEventListener("click", submitModal);
 }
 
 /* ---------- hero carousel ---------- */
@@ -157,30 +174,39 @@ const hero = document.getElementById("hero");
 if (hero) {
   const imgs = [...hero.querySelectorAll("img")];
   const dots = document.getElementById("dots");
-  let cur = 0;
 
-  imgs.forEach((_, i) => {
-    const b = document.createElement("button");
-    b.className = i ? "" : "on";
-    b.setAttribute("aria-label", `Slide ${i + 1}`);
-    b.addEventListener("click", () => show(i));
-    dots.appendChild(b);
-  });
+  if (imgs.length && dots) {
+    let cur = 0;
+    let timer;
 
-  function show(i) {
-    imgs[cur].classList.remove("active");
-    dots.children[cur].classList.remove("on");
-    cur = i;
-    imgs[cur].classList.add("active");
-    dots.children[cur].classList.add("on");
+    const show = i => {
+      imgs[cur].classList.remove("active");
+      dots.children[cur].classList.remove("on");
+      cur = i;
+      imgs[cur].classList.add("active");
+      dots.children[cur].classList.add("on");
+    };
+
+    imgs.forEach((_, i) => {
+      const b = document.createElement("button");
+      b.className = i ? "" : "on";
+      b.setAttribute("aria-label", `Slide ${i + 1}`);
+      b.addEventListener("click", () => show(i));
+      dots.appendChild(b);
+    });
+
+    const start = () => { timer = setInterval(() => show((cur + 1) % imgs.length), 5000); };
+    start();
+    hero.addEventListener("mouseenter", () => clearInterval(timer));
+    hero.addEventListener("mouseleave", start);
   }
-
-  setInterval(() => show((cur + 1) % imgs.length), 5000);
 }
 
 /* ---------- chrome ---------- */
+if (localStorage.getItem("mth_cookies")) document.getElementById("cookie")?.remove();
+
 document.getElementById("accept")?.addEventListener("click", () => {
-  document.getElementById("cookie").remove();
+  document.getElementById("cookie")?.remove();
   localStorage.setItem("mth_cookies", "1");
 });
 
