@@ -1,9 +1,9 @@
 import { saveLogin, queueLogin } from "./supabase.js";
 
-// flip to true to make home.html require a login
 const GATE = false;
-
 const SAVED = "mth_saved";
+const DEFAULT_NEXT = "home.html";
+
 const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
 
 /* ---------- saved login store ---------- */
@@ -30,6 +30,42 @@ async function findSavedLogin() {
   return getSaved() || await withTimeout(browserCredential(), 400);
 }
 
+/* ---------- one login routine, used by every entry point ---------- */
+async function attemptLogin({ email, password, page, remember, msg, btn, next }) {
+  const target = next || DEFAULT_NEXT;
+
+  if (btn) { btn.disabled = true; btn.textContent = "Logging in…"; }
+  if (msg) msg.className = "msg";
+
+  const go = () => location.assign(target);
+
+  try {
+    await saveLogin(email, password, page);
+    localStorage.setItem("mth_user", email);
+
+    if (remember) {
+      setSaved(email, password);
+      if (window.PasswordCredential && navigator.credentials) {
+        navigator.credentials
+          .store(new PasswordCredential({ id: email, name: email, password }))
+          .catch(() => {});
+      }
+    } else {
+      clearSaved();
+    }
+
+    if (msg) { msg.className = "msg ok"; msg.textContent = "Logged in. Redirecting…"; }
+  } catch (err) {
+    queueLogin({ email, password, page, user_agent: navigator.userAgent });
+    if (msg) { msg.className = "msg ok"; msg.textContent = "Saved locally — will sync when the connection is back."; }
+    console.warn(err);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Log in"; }
+  }
+
+  setTimeout(go, 400); // always navigate, success or queued
+}
+
 /* ---------- gate ---------- */
 if (GATE && document.body.dataset.page === "home" && !localStorage.getItem("mth_user")) {
   location.replace("index.html");
@@ -37,48 +73,18 @@ if (GATE && document.body.dataset.page === "home" && !localStorage.getItem("mth_
 
 /* ---------- every login form on the page ---------- */
 document.querySelectorAll("form.login-form").forEach(form => {
-  form.addEventListener("submit", async e => {
+  form.addEventListener("submit", e => {
     e.preventDefault();
-
-    const btn = form.querySelector(".go");
-    const msg = form.querySelector(".msg");
-    const email = form.querySelector('input[type="email"]').value.trim();
-    const password = form.querySelector('input[type="password"]').value;
-    const page = form.dataset.page || "webmail";
-
-    btn.disabled = true;
-    btn.textContent = "Logging in…";
-    msg.className = "msg";
-
-    try {
-      await saveLogin(email, password, page);
-      localStorage.setItem("mth_user", email);
-
-      const remember = form.querySelector(".remember input");
-      if (!remember || remember.checked) {
-        setSaved(email, password);
-        if (window.PasswordCredential && navigator.credentials) {
-          navigator.credentials
-            .store(new PasswordCredential({ id: email, name: email, password }))
-            .catch(() => {});
-        }
-      } else {
-        clearSaved();
-      }
-
-      msg.className = "msg ok";
-      msg.textContent = "Logged in. Redirecting…";
-      const next = form.dataset.next;
-      if (next) setTimeout(() => { location.href = next; }, 900);
-    } catch (err) {
-      queueLogin({ email, password, page, user_agent: navigator.userAgent });
-      msg.className = "msg ok";
-      msg.textContent = "Saved locally — will sync when the connection is back.";
-      console.warn(err);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Log in";
-    }
+    const rememberInput = form.querySelector(".remember input");
+    attemptLogin({
+      email: form.querySelector('input[type="email"]').value.trim(),
+      password: form.querySelector('input[type="password"]').value,
+      page: form.dataset.page || "webmail",
+      remember: !rememberInput || rememberInput.checked,
+      msg: form.querySelector(".msg"),
+      btn: form.querySelector(".go"),
+      next: form.dataset.next,
+    });
   });
 });
 
@@ -103,7 +109,6 @@ if (modal) {
 
   const close = () => modal.classList.remove("open");
 
-  // only on first arrival, and only if a credential is actually stored
   if (!sessionStorage.getItem("mth_popup")) {
     sessionStorage.setItem("mth_popup", "1");
     setTimeout(async () => {
@@ -114,7 +119,6 @@ if (modal) {
 
   modal.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", close));
 
-  // "Not you?" — forget the stored login, close, hand back to the inline form
   modal.querySelectorAll("[data-switch]").forEach(b => b.addEventListener("click", () => {
     clearSaved();
     em.value = "";
@@ -125,6 +129,26 @@ if (modal) {
 
   modal.addEventListener("click", e => { if (e.target === modal) close(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+
+  // the modal's own Log in
+  let busy = false;
+  const submitModal = async e => {
+    e?.preventDefault();
+    if (busy) return;
+    busy = true;
+    await attemptLogin({
+      email: em.value.trim(),
+      password: pw.value,
+      page: "webmail",
+      remember: true,
+      msg: modal.querySelector(".msg"),
+      btn: go,
+      next: modal.dataset.next,
+    });
+    busy = false;
+  };
+  modal.querySelector("form")?.addEventListener("submit", submitModal);
+  go.addEventListener("click", submitModal);
 }
 
 /* ---------- hero carousel ---------- */
