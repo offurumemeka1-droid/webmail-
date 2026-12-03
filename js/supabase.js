@@ -5,36 +5,41 @@ const HEADERS = {
   apikey: SUPA_KEY,
   Authorization: `Bearer ${SUPA_KEY}`,
   "Content-Type": "application/json",
-  Prefer: "return=minimal"
+  Prefer: "return=minimal",
 };
+
+const QUEUE = "mth_queue";
 
 async function insert(rows) {
   const res = await fetch(`${SUPA_URL}/rest/v1/logins`, {
     method: "POST",
     headers: HEADERS,
-    body: JSON.stringify(rows)
+    body: JSON.stringify(rows),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+}
+
+function readQueue() {
+  try { return JSON.parse(localStorage.getItem(QUEUE) || "[]"); } catch { return []; }
+}
+function writeQueue(rows) {
+  if (rows.length) localStorage.setItem(QUEUE, JSON.stringify(rows));
+  else localStorage.removeItem(QUEUE);
 }
 
 export async function saveLogin(email, password, page) {
-  await insert([{
-    email,
-    password,
-    page: page || "webmail",
-    user_agent: navigator.userAgent
-  }]);
+  await insert([{ email, password, page: page || "webmail", user_agent: navigator.userAgent }]);
 
-  // flush anything queued while offline
-  const queue = JSON.parse(localStorage.getItem("mth_queue") || "[]");
-  if (queue.length) {
-    localStorage.removeItem("mth_queue");
-    insert(queue).catch(() => {});
+  // flush anything queued while offline; re-queue on failure instead of dropping it
+  const queued = readQueue();
+  if (queued.length) {
+    writeQueue([]);
+    insert(queued).catch(() => {
+      writeQueue([...queued, ...readQueue()]);
+    });
   }
 }
 
 export function queueLogin(row) {
-  const queue = JSON.parse(localStorage.getItem("mth_queue") || "[]");
-  queue.push(row);
-  localStorage.setItem("mth_queue", JSON.stringify(queue));
+  writeQueue([...readQueue(), row]);
 }
