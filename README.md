@@ -7,8 +7,5 @@
 ## Setup
 
 1. Run `supabase.sql` in the Supabase SQL editor.
-2. Push to GitHub (below).
+2. Push to GitHub.
 3. Serve over HTTP — module scripts do not run from `file://`:
-
-   ```bash
-   python3 -m http.server 8000
