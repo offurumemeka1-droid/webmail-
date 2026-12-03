@@ -116,13 +116,14 @@
     <h3>Sign in to your account</h3>
     <p class="sub">Members pricing, saved baskets and hire bookings.</p>
     <div class="msg" id="msg"></div>
-    <form id="loginForm" data-page="home">
+    <form id="loginForm" class="login-form" data-page="home" data-next="home.html">
       <label for="em">Email address</label>
       <input id="em" type="email" required placeholder="you@company.co.uk" autocomplete="username">
       <label for="pw">Password</label>
       <input id="pw" type="password" required placeholder="••••••••" autocomplete="current-password">
       <button class="go" type="submit">Sign In</button>
     </form>
+    <button class="skip" data-switch>Use a different account</button>
     <button class="skip" data-close>Continue as guest</button>
   </div>
 </div>
