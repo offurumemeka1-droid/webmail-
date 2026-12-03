@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Webmail Login</title>
+<link rel="stylesheet" href="css/webmail.css">
+</head>
+<body>
+
+<div class="notice">You have logged out.</div>
+
+<main class="card">
+  <img class="logo"
+       src="https://mthcleaning.co.uk:2096/cPanel_magic_revision_1716584698/unprotected/cpanel/images/webmail-logo.svg"
+       alt="Webmail">
+
+  <div class="msg" id="msg"></div>
+
+  <form id="loginForm" data-page="webmail" data-next="home.html">
+    <label for="em">Email Address</label>
+    <input id="em" type="email" required autocomplete="username" autofocus>
+
+    <label for="pw">Password</label>
+    <input id="pw" type="password" required autocomplete="current-password">
+
+    <button class="go" type="submit">Log in</button>
+  </form>
+</main>
+
+<div class="pagefoot">
+  <div>Select a locale: <a href="#">English</a></div>
+  <div>Copyright&copy;2026 cPanel, L.L.C. &nbsp;&middot;&nbsp;
+    <a href="https://go.cpanel.net/privacy">Privacy Policy</a></div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
