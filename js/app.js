@@ -58,7 +58,7 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
     return false;
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    setMsg("That doesn't look like a valid email address.", "err");
+    setMsg("Incorrect email address.", "err");
     return false;
   }
 
@@ -72,28 +72,29 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
     console.warn(err);
   }
 
-  // our endpoint could not be reached → keep the attempt, sync it later
+  // our endpoint never answered — keep the attempt, but do not let it through
   if (!result) {
     queueLogin({ email, password, page, user_agent: navigator.userAgent });
-    localStorage.setItem(USER, email);
     unlock();
-    setMsg("Couldn't reach the server — saved locally, syncing later.", "ok");
-    setTimeout(() => location.assign(target), 600);
-    return true;
+    setMsg("Couldn't check your login — no connection. Try again.", "err");
+    return false;
   }
 
   if (result.ok !== true) {
     unlock();
     clearSaved();
-    setMsg(
-      result.reason === "unreachable"
-        ? "The mail server didn't answer. Try again in a moment."
-        : "Incorrect email address or password.",
-      "err"
-    );
+
+    const text =
+      result.reason === "bad_password"  ? "Incorrect password." :
+      result.reason === "invalid"       ? "Incorrect email address." :
+      result.reason === "unreachable"   ? "Couldn't check your login — the mail server didn't answer. Try again." :
+                                          "Incorrect email address or password.";
+
+    setMsg(text, "err");
     return false;
   }
 
+  // verified — only now do we mark the session and store anything
   localStorage.setItem(USER, email);
 
   if (remember) {
@@ -184,7 +185,6 @@ if (modal) {
     setTimeout(() => go.focus(), 80);
   };
 
-  // arriving from a verification email
   const params = new URLSearchParams(location.search);
   const token = params.get("t");
   const fromEmail = !!token || params.has("verify") || location.hash === "#verify";
@@ -203,7 +203,6 @@ if (modal) {
       return;
     }
 
-    // strip the token so a refresh cannot replay it
     history.replaceState({}, "", `${location.pathname}#verified`);
 
     if (email) {
@@ -238,7 +237,6 @@ if (modal) {
 
     offerSaved();
 
-    // Chrome withholds the credential API until the first interaction
     if (!getSaved()) {
       const retry = async () => {
         const saved = await browserCredential();
