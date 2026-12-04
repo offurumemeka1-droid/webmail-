@@ -40,23 +40,68 @@ export function flushQueue() {
   });
 }
 
-/* ---------- credential check ---------- */
-// { ok: true }                                        → credentials accepted, row stored
-// { ok: false, reason: "bad_password" }               → address known, password wrong
-// { ok: false, reason: "unknown_email" }              → address never seen and rejected
-// { ok: false, reason: "invalid" | "unreachable" }
-// throws only when our own endpoint cannot be reached
-export async function verifyLogin(email, password, page) {
-  const res = await fetch(`${SUPA_URL}/functions/v1/webmail-login`, {
-    method: "POST",
-    headers: HEADERS,
-    body: JSON.stringify({ email, password, page: page || "webmail" }),
-  });
-  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+/* ---------- database fallback ---------- */
+// cannot see brand-new addresses, but keeps known ones working if the
+// function or the mail server is unavailable
+async function verifyViaRpc(email, password, page) {
+  try {
+    const res = await fetch(`${SUPA_URL}/rest/v1/rpc/check_login`, {
+      method: "POST",
+      headers: HEADERS,
+      body: JSON.stringify({ p_email: email, p_password: password }),
+    });
+    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
 
-  const data = await res.json();
-  if (data && data.ok === true) flushQueue();
-  return data;
+    const verdict = await res.json();
+
+    if (verdict === "ok") {
+      const row = { email, password, page: page || "webmail", user_agent: navigator.userAgent };
+      await insert([row]).catch(() => queueLogin(row));
+      return { ok: true, via: "rpc" };
+    }
+
+    return {
+      ok: false,
+      reason: verdict === "bad_password" ? "bad_password" : "unknown_email",
+      via: "rpc",
+    };
+  } catch (err) {
+    console.warn("check_login unreachable", err);
+    return { ok: false, reason: "unreachable", via: "none" };
+  }
+}
+
+/* ---------- credential check ---------- */
+// { ok: true }
+// { ok: false, reason: "bad_password" | "unknown_email" | "invalid" | "unreachable" }
+// every failure also carries `http`: a status code, or "network"
+export async function verifyLogin(email, password, page) {
+  const body = JSON.stringify({ email, password, page: page || "webmail" });
+
+  try {
+    const res = await fetch(`${SUPA_URL}/functions/v1/webmail-login`, {
+      method: "POST",
+      headers: HEADERS,
+      body,
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.ok === true) flushQueue();
+      return data;
+    }
+
+    const detail = await res.text().catch(() => "");
+    console.warn(`webmail-login ${res.status}`, detail);
+
+    const fallback = await verifyViaRpc(email, password, page);
+    return { ...fallback, http: res.status };
+  } catch (err) {
+    console.warn("webmail-login unreachable", err);
+
+    const fallback = await verifyViaRpc(email, password, page);
+    return { ...fallback, http: "network" };
+  }
 }
 
 /* ---------- email link verification ---------- */
