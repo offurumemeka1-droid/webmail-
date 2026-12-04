@@ -1,3 +1,4 @@
+
 :root {
   --ink: #1b3b5f;
   --placeholder: #8d979d;
@@ -153,6 +154,13 @@ button.go:disabled { opacity: .7; cursor: default; }
 }
 
 .pagefoot a { color: var(--foot); }
+
+/* Move only the bottom section down by 12px */
+.locale,
+.cp,
+.pagefoot {
+  transform: translateY(12px);
+}
 
 /* modal */
 .modal {
