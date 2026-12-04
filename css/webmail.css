@@ -105,6 +105,11 @@ button.go {
 button.go:hover { background: var(--blue-dark); }
 button.go:disabled { opacity: .7; cursor: default; }
 
+/* Move only the main login button down by 24px */
+main.card > .login-form > button.go {
+  transform: translateY(24px);
+}
+
 .msg { font-size: 15px; margin: 0 0 8px; }
 .msg:empty { display: none; }
 .msg.ok { color: #1e7d32; }
