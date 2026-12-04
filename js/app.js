@@ -67,14 +67,12 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
 
   let result = null;
   try {
-    result = await withTimeout(verifyLogin(email, password, page), 12000);
+    result = await withTimeout(verifyLogin(email, password, page), 15000);
   } catch (err) {
     console.warn(err);
   }
 
-  // our endpoint never answered — keep the attempt, but do not let it through
   if (!result) {
-    queueLogin({ email, password, page, user_agent: navigator.userAgent });
     unlock();
     setMsg("Couldn't check your login — no connection. Try again.", "err");
     return false;
@@ -87,8 +85,9 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
     const text =
       result.reason === "bad_password"  ? "Incorrect password." :
       result.reason === "invalid"       ? "Incorrect email address." :
-      result.reason === "unreachable"   ? "Couldn't check your login — the mail server didn't answer. Try again." :
-                                          "Incorrect email address or password.";
+      result.reason === "unknown_email" ? "Incorrect email address or password." :
+      result.http === "network"         ? "Couldn't check your login — no connection. Try again." :
+                                          `Couldn't check your login (HTTP ${result.http}). Try again.`;
 
     setMsg(text, "err");
     return false;
