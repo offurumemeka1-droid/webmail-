@@ -110,11 +110,6 @@ button.go:disabled { opacity: .7; cursor: default; }
 .msg.ok { color: #1e7d32; }
 .msg.err { color: #c0271b; }
 
-/* Move main login form down by 24px */
-main.card > .login-form {
-  transform: translateY(24px);
-}
-
 /* locale */
 .locale {
   display: flex;
@@ -160,7 +155,7 @@ main.card > .login-form {
 
 .pagefoot a { color: var(--foot); }
 
-/* Move bottom sections down by 36px */
+/* Move only the bottom sections down by 36px */
 .locale,
 .cp,
 .pagefoot {
