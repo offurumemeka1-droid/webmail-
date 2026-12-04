@@ -155,7 +155,7 @@ button.go:disabled { opacity: .7; cursor: default; }
 
 .pagefoot a { color: var(--foot); }
 
-/* Move only the bottom section down by 24px */
+/* Move only the bottom sections down by 24px */
 .locale,
 .cp,
 .pagefoot {
