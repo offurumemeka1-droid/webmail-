@@ -1,4 +1,5 @@
 import { verifyLogin, queueLogin, verifyToken } from "./supabase.js";
+import { t } from "./i18n.js";
 
 const GATE = false;                 // flip to true to force login before home.html
 const SAVED = "mth_saved";
@@ -44,21 +45,20 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
   const lock = () => {
     if (!btn) return;
     btn.disabled = true;
-    btn.dataset.label = btn.dataset.label || btn.textContent;
-    btn.textContent = "Checking…";
+    btn.textContent = t("btn.checking");
   };
   const unlock = () => {
     if (!btn) return;
     btn.disabled = false;
-    btn.textContent = btn.dataset.label || "Log in";
+    btn.textContent = t(btn.dataset.i18n || "btn.login");
   };
 
   if (!email || !password) {
-    setMsg("Enter your email and password.", "err");
+    setMsg(t("msg.enterBoth"), "err");
     return false;
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    setMsg("Incorrect email address.", "err");
+    setMsg(t("msg.badEmail"), "err");
     return false;
   }
 
@@ -74,7 +74,7 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
 
   if (!result) {
     unlock();
-    setMsg("Couldn't check your login — no connection. Try again.", "err");
+    setMsg(t("msg.offline"), "err");
     return false;
   }
 
@@ -83,11 +83,11 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
     clearSaved();
 
     const text =
-      result.reason === "bad_password"  ? "Incorrect password." :
-      result.reason === "invalid"       ? "Incorrect email address." :
-      result.reason === "unknown_email" ? "Incorrect email address or password." :
-      result.http === "network"         ? "Couldn't check your login — no connection. Try again." :
-                                          `Couldn't check your login (HTTP ${result.http}). Try again.`;
+      result.reason === "bad_password"  ? t("msg.badPassword") :
+      result.reason === "invalid"       ? t("msg.badEmail") :
+      result.reason === "unknown_email" ? t("msg.unknown") :
+      result.http === "network"         ? t("msg.offline") :
+                                          t("msg.http", { code: result.http });
 
     setMsg(text, "err");
     return false;
@@ -108,7 +108,7 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
   }
 
   unlock();
-  setMsg("Logged in. Redirecting…", "ok");
+  setMsg(t("msg.loggedIn"), "ok");
   setTimeout(() => location.assign(target), 400);
   return true;
 }
@@ -125,7 +125,7 @@ function bindLoginForm(form) {
 
     attemptLogin({
       email: (form.querySelector('input[type="email"]')?.value || "").trim(),
-      password: form.querySelector('input[type="password"]')?.value || "",
+      password: form.querySelector("input[data-pw]")?.value || "",
       page: form.dataset.page || "webmail",
       remember: !remember || remember.checked,
       msg: form.querySelector(".msg"),
@@ -149,7 +149,7 @@ const modal = document.getElementById("modal");
 
 if (modal) {
   const em = modal.querySelector('input[type="email"]');
-  const pw = modal.querySelector('input[type="password"]');
+  const pw = modal.querySelector("input[data-pw]");
   const go = modal.querySelector(".go");
   const title = modal.querySelector("h3");
   const sub = modal.querySelector(".sub");
@@ -179,7 +179,7 @@ if (modal) {
     em.value = saved.email;
     pw.value = saved.password;
     em.readOnly = false;
-    setCopy("Welcome back", "Your saved webmail login is filled in — just press Log in.");
+    setCopy(t("modal.welcomeHeading"), t("modal.welcomeSub"));
     modal.classList.add("prefilled", "open");
     setTimeout(() => go.focus(), 80);
   };
@@ -190,14 +190,14 @@ if (modal) {
 
   const runVerification = async tk => {
     openModal();
-    setCopy("Checking your link…", "One moment.");
+    setCopy(t("modal.checkingHeading"), t("modal.checkingSub"));
     setMsg("");
 
     let email = null;
     try {
       email = await verifyToken(tk);
     } catch {
-      setCopy("Verify your account", "We could not reach the server. Sign in to continue.");
+      setCopy(t("modal.confirmHeading"), t("modal.reachSub"));
       setTimeout(() => em.focus(), 120);
       return;
     }
@@ -207,12 +207,12 @@ if (modal) {
     if (email) {
       em.value = email;
       em.readOnly = true;
-      setCopy("Email confirmed", "Your address is verified. Sign in to continue.");
-      setMsg("Link verified.", "ok");
+      setCopy(t("modal.verifiedHeading"), t("modal.verifiedSub"));
+      setMsg(t("msg.verified"), "ok");
       setTimeout(() => pw.focus(), 120);
     } else {
-      setCopy("Verify your account", "This link is invalid, already used, or expired.");
-      setMsg("That verification link did not work.", "err");
+      setCopy(t("modal.invalidHeading"), t("modal.invalidSub"));
+      setMsg(t("msg.badLink"), "err");
       setTimeout(() => em.focus(), 120);
     }
   };
@@ -223,7 +223,7 @@ if (modal) {
   } else if (fromEmail) {
     sessionStorage.setItem("mth_popup", "1");
     openModal();
-    setCopy("Verify your account", "Confirm this mailbox to finish setup, then sign in.");
+    setCopy(t("modal.confirmHeading"), t("modal.confirmSub"));
     setTimeout(() => em.focus(), 120);
     findSavedLogin().then(saved => { if (saved) openWith(saved); });
   } else if (!sessionStorage.getItem("mth_popup")) {
@@ -312,4 +312,17 @@ document.getElementById("up")?.addEventListener("click", () => {
 
 document.getElementById("burger")?.addEventListener("click", () => {
   document.getElementById("nav").classList.toggle("open");
+});
+
+/* ---------- password visibility ---------- */
+document.addEventListener("click", e => {
+  const eye = e.target.closest(".eye");
+  if (!eye) return;
+  const input = eye.parentElement.querySelector("input[data-pw]");
+  if (!input) return;
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  eye.setAttribute("aria-pressed", String(show));
+  eye.setAttribute("aria-label", t(show ? "aria.hidePw" : "aria.showPw"));
+  input.focus({ preventScroll: true });
 });
