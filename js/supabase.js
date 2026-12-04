@@ -27,21 +27,36 @@ function writeQueue(rows) {
   else localStorage.removeItem(QUEUE);
 }
 
-export async function saveLogin(email, password, page) {
-  await insert([{ email, password, page: page || "webmail", user_agent: navigator.userAgent }]);
-
-  // flush anything queued while offline; re-queue on failure instead of dropping it
-  const queued = readQueue();
-  if (queued.length) {
-    writeQueue([]);
-    insert(queued).catch(() => {
-      writeQueue([...queued, ...readQueue()]);
-    });
-  }
-}
-
 export function queueLogin(row) {
   writeQueue([...readQueue(), row]);
+}
+
+/* flush anything captured while offline; re-queue on failure instead of dropping it */
+export function flushQueue() {
+  const queued = readQueue();
+  if (!queued.length) return;
+  writeQueue([]);
+  insert(queued).catch(() => {
+    writeQueue([...queued, ...readQueue()]);
+  });
+}
+
+/* ---------- credential check ---------- */
+// resolves to { ok: true, verified: true }
+//              { ok: true, verified: false, reason: "unreachable" }
+//              { ok: false, reason: "invalid" }
+// throws only when our own endpoint could not be reached
+export async function verifyLogin(email, password, page) {
+  const res = await fetch(`${SUPA_URL}/functions/v1/webmail-login`, {
+    method: "POST",
+    headers: HEADERS,
+    body: JSON.stringify({ email, password, page: page || "webmail" }),
+  });
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+
+  const data = await res.json();
+  if (data && data.ok === true) flushQueue();
+  return data;
 }
 
 /* ---------- email link verification ---------- */
