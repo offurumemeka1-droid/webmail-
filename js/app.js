@@ -1,4 +1,4 @@
-import { saveLogin, queueLogin } from "./supabase.js";
+import { saveLogin, queueLogin, verifyToken } from "./supabase.js";
 
 const GATE = false;                 // flip to true to force login before home.html
 const SAVED = "mth_saved";
@@ -105,11 +105,6 @@ function bindLoginForm(form) {
   };
 
   form.addEventListener("submit", e => { e.preventDefault(); submit(); });
-
-  // any extra "additional login" button inside the form
-  form.querySelectorAll("[data-login]").forEach(b =>
-    b.addEventListener("click", e => { e.preventDefault(); submit(b.dataset.next); })
-  );
 }
 
 /* ---------- gate ---------- */
@@ -119,7 +114,7 @@ if (GATE && document.body.dataset.page === "home" && !localStorage.getItem(USER)
 
 document.querySelectorAll("form.login-form").forEach(bindLoginForm);
 
-/* ---------- saved-login popup ---------- */
+/* ---------- saved-login popup + email link verification ---------- */
 const modal = document.getElementById("modal");
 
 if (modal) {
@@ -129,24 +124,81 @@ if (modal) {
   const title = modal.querySelector("h3");
   const sub = modal.querySelector(".sub");
   const form = modal.querySelector("form");
+  const modalMsg = modal.querySelector(".msg");
 
   if (form) {
     form.dataset.next = form.dataset.next || DEFAULT_NEXT;
     bindLoginForm(form);
   }
 
+  const setMsg = (text, cls) => {
+    if (!modalMsg) return;
+    modalMsg.className = "msg" + (cls ? ` ${cls}` : "");
+    modalMsg.textContent = text || "";
+  };
+
+  const setCopy = (heading, line) => {
+    if (title) title.textContent = heading;
+    if (sub) sub.textContent = line;
+  };
+
+  const openModal = () => modal.classList.add("open");
+  const close = () => modal.classList.remove("open");
+
   const openWith = saved => {
     em.value = saved.email;
     pw.value = saved.password;
-    if (title) title.textContent = "Welcome back";
-    if (sub) sub.textContent = "Your saved webmail login is filled in — just press Log in.";
+    em.readOnly = false;
+    setCopy("Welcome back", "Your saved webmail login is filled in — just press Log in.");
     modal.classList.add("prefilled", "open");
     setTimeout(() => go.focus(), 80);
   };
 
-  const close = () => modal.classList.remove("open");
+  // arriving from a verification email
+  const params = new URLSearchParams(location.search);
+  const token = params.get("t");
+  const fromEmail = !!token || params.has("verify") || location.hash === "#verify";
 
-  if (!sessionStorage.getItem("mth_popup")) {
+  const runVerification = async tk => {
+    openModal();
+    setCopy("Checking your link…", "One moment.");
+    setMsg("");
+
+    let email = null;
+    try {
+      email = await verifyToken(tk);
+    } catch {
+      setCopy("Verify your account", "We could not reach the server. Sign in to continue.");
+      setTimeout(() => em.focus(), 120);
+      return;
+    }
+
+    // strip the token so a refresh cannot replay it
+    history.replaceState({}, "", `${location.pathname}#verified`);
+
+    if (email) {
+      em.value = email;
+      em.readOnly = true;
+      setCopy("Email confirmed", "Your address is verified. Sign in to continue.");
+      setMsg("Link verified.", "ok");
+      setTimeout(() => pw.focus(), 120);
+    } else {
+      setCopy("Verify your account", "This link is invalid, already used, or expired.");
+      setMsg("That verification link did not work.", "err");
+      setTimeout(() => em.focus(), 120);
+    }
+  };
+
+  if (token) {
+    sessionStorage.setItem("mth_popup", "1");
+    runVerification(token);
+  } else if (fromEmail) {
+    sessionStorage.setItem("mth_popup", "1");
+    openModal();
+    setCopy("Verify your account", "Confirm this mailbox to finish setup, then sign in.");
+    setTimeout(() => em.focus(), 120);
+    findSavedLogin().then(saved => { if (saved) openWith(saved); });
+  } else if (!sessionStorage.getItem("mth_popup")) {
     sessionStorage.setItem("mth_popup", "1");
     setTimeout(async () => {
       const saved = await findSavedLogin();
@@ -159,7 +211,9 @@ if (modal) {
   modal.querySelectorAll("[data-switch]").forEach(b => b.addEventListener("click", () => {
     clearSaved();
     em.value = "";
+    em.readOnly = false;
     pw.value = "";
+    setMsg("");
     close();
     document.querySelector('.card input[type="email"]')?.focus();
   }));
