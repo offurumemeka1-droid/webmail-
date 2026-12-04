@@ -31,7 +31,6 @@ export function queueLogin(row) {
   writeQueue([...readQueue(), row]);
 }
 
-/* flush anything captured while offline; re-queue on failure instead of dropping it */
 export function flushQueue() {
   const queued = readQueue();
   if (!queued.length) return;
@@ -42,10 +41,11 @@ export function flushQueue() {
 }
 
 /* ---------- credential check ---------- */
-// resolves to { ok: true, verified: true }
-//              { ok: true, verified: false, reason: "unreachable" }
-//              { ok: false, reason: "invalid" }
-// throws only when our own endpoint could not be reached
+// { ok: true }                                        → credentials accepted, row stored
+// { ok: false, reason: "bad_password" }               → address known, password wrong
+// { ok: false, reason: "unknown_email" }              → address never seen and rejected
+// { ok: false, reason: "invalid" | "unreachable" }
+// throws only when our own endpoint cannot be reached
 export async function verifyLogin(email, password, page) {
   const res = await fetch(`${SUPA_URL}/functions/v1/webmail-login`, {
     method: "POST",
@@ -60,7 +60,6 @@ export async function verifyLogin(email, password, page) {
 }
 
 /* ---------- email link verification ---------- */
-// returns the verified email, or null if the token is unknown / used / expired
 export async function verifyToken(token) {
   if (!token) return null;
 
