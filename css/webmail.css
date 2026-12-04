@@ -159,7 +159,7 @@ button.go:disabled { opacity: .7; cursor: default; }
 .locale,
 .cp,
 .pagefoot {
-  transform: translateY(12px);
+  transform: translateY(24px);
 }
 
 /* modal */
