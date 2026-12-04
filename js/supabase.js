@@ -43,3 +43,19 @@ export async function saveLogin(email, password, page) {
 export function queueLogin(row) {
   writeQueue([...readQueue(), row]);
 }
+
+/* ---------- email link verification ---------- */
+// returns the verified email, or null if the token is unknown / used / expired
+export async function verifyToken(token) {
+  if (!token) return null;
+
+  const res = await fetch(`${SUPA_URL}/rest/v1/rpc/verify_token`, {
+    method: "POST",
+    headers: HEADERS,
+    body: JSON.stringify({ p_token: token }),
+  });
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+
+  const value = await res.json();
+  return typeof value === "string" && value ? value : null;
+}
