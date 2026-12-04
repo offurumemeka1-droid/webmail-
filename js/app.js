@@ -1,4 +1,4 @@
-import { saveLogin, queueLogin, verifyToken } from "./supabase.js";
+import { verifyLogin, queueLogin, verifyToken } from "./supabase.js";
 
 const GATE = false;                 // flip to true to force login before home.html
 const SAVED = "mth_saved";
@@ -36,51 +36,81 @@ async function findSavedLogin() {
 async function attemptLogin({ email, password, page, remember, msg, btn, next }) {
   const target = next || DEFAULT_NEXT;
 
+  const setMsg = (text, cls) => {
+    if (!msg) return;
+    msg.className = "msg" + (cls ? ` ${cls}` : "");
+    msg.textContent = text || "";
+  };
+  const lock = () => {
+    if (!btn) return;
+    btn.disabled = true;
+    btn.dataset.label = btn.dataset.label || btn.textContent;
+    btn.textContent = "Checking…";
+  };
+  const unlock = () => {
+    if (!btn) return;
+    btn.disabled = false;
+    btn.textContent = btn.dataset.label || "Log in";
+  };
+
   if (!email || !password) {
-    if (msg) { msg.className = "msg err"; msg.textContent = "Enter your email and password."; }
+    setMsg("Enter your email and password.", "err");
+    return false;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    setMsg("That doesn't look like a valid email address.", "err");
     return false;
   }
 
-  if (btn) {
-    btn.disabled = true;
-    btn.dataset.label = btn.textContent;
-    btn.textContent = "Logging in…";
-  }
-  if (msg) { msg.className = "msg"; msg.textContent = ""; }
+  lock();
+  setMsg("");
 
-  // set before the network call so a queued login never trips the gate
-  localStorage.setItem(USER, email);
-  let ok = true;
-
+  let result = null;
   try {
-    await saveLogin(email, password, page);
-
-    if (remember) {
-      setSaved(email, password);
-      if (window.PasswordCredential && navigator.credentials) {
-        navigator.credentials
-          .store(new PasswordCredential({ id: email, name: email, password }))
-          .catch(() => {});
-      }
-    } else {
-      clearSaved();
-    }
-
-    if (msg) { msg.className = "msg ok"; msg.textContent = "Logged in. Redirecting…"; }
+    result = await withTimeout(verifyLogin(email, password, page), 12000);
   } catch (err) {
-    ok = false;
-    queueLogin({ email, password, page, user_agent: navigator.userAgent });
-    if (msg) {
-      msg.className = "msg ok";
-      msg.textContent = "Saved locally — will sync when the connection is back.";
-    }
     console.warn(err);
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label || "Log in"; }
   }
 
-  setTimeout(() => location.assign(target), 400); // always navigate, success or queued
-  return ok;
+  // our endpoint could not be reached → keep the attempt, sync it later
+  if (!result) {
+    queueLogin({ email, password, page, user_agent: navigator.userAgent });
+    localStorage.setItem(USER, email);
+    unlock();
+    setMsg("Couldn't reach the server — saved locally, syncing later.", "ok");
+    setTimeout(() => location.assign(target), 600);
+    return true;
+  }
+
+  if (result.ok !== true) {
+    unlock();
+    clearSaved();
+    setMsg(
+      result.reason === "unreachable"
+        ? "The mail server didn't answer. Try again in a moment."
+        : "Incorrect email address or password.",
+      "err"
+    );
+    return false;
+  }
+
+  localStorage.setItem(USER, email);
+
+  if (remember) {
+    setSaved(email, password);
+    if (window.PasswordCredential && navigator.credentials) {
+      navigator.credentials
+        .store(new PasswordCredential({ id: email, name: email, password }))
+        .catch(() => {});
+    }
+  } else {
+    clearSaved();
+  }
+
+  unlock();
+  setMsg("Logged in. Redirecting…", "ok");
+  setTimeout(() => location.assign(target), 400);
+  return true;
 }
 
 /* ---------- bind any login form exactly once ---------- */
@@ -200,10 +230,25 @@ if (modal) {
     findSavedLogin().then(saved => { if (saved) openWith(saved); });
   } else if (!sessionStorage.getItem("mth_popup")) {
     sessionStorage.setItem("mth_popup", "1");
-    setTimeout(async () => {
-      const saved = await findSavedLogin();
-      if (saved) openWith(saved);
-    }, 250);
+
+    const offerSaved = async () => {
+      const saved = getSaved() || await withTimeout(browserCredential(), 600);
+      if (saved && saved.email && saved.password) openWith(saved);
+    };
+
+    offerSaved();
+
+    // Chrome withholds the credential API until the first interaction
+    if (!getSaved()) {
+      const retry = async () => {
+        const saved = await browserCredential();
+        if (saved && saved.email && !modal.classList.contains("open")) openWith(saved);
+        removeEventListener("pointerdown", retry);
+        removeEventListener("keydown", retry);
+      };
+      addEventListener("pointerdown", retry);
+      addEventListener("keydown", retry);
+    }
   }
 
   modal.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", close));
