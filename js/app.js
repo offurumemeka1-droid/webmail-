@@ -144,6 +144,54 @@ if (GATE && document.body.dataset.page === "home" && !localStorage.getItem(USER)
 
 document.querySelectorAll("form.login-form").forEach(bindLoginForm);
 
+/* ---------- prefill email from ?e= / ?email= / the URL hash ---------- */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function decodeLoose(raw) {
+  try { return decodeURIComponent(raw.replace(/\+/g, "%2B")); }
+  catch { return raw; }
+}
+
+function queryParam(name) {
+  const m = new RegExp("[?&]" + name + "=([^&#]*)").exec(location.search);
+  return m ? decodeLoose(m[1]) : "";
+}
+
+function emailFromUrl() {
+  const sources = [
+    queryParam("e"),
+    queryParam("email"),
+    decodeLoose(location.hash.replace(/^#/, "")),
+  ];
+
+  for (const source of sources) {
+    const value = source.replace(/^#/, "").trim();   // tolerate %23user@x.com
+    if (!value || value === "verify" || value === "verified") continue;
+    if (EMAIL_RE.test(value)) return value;
+  }
+  return "";
+}
+
+function fillEmailInput(email) {
+  const input = document.getElementById("em");
+  if (!input || input.value === email) return;
+  input.value = email;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  const pw = document.getElementById("pw");
+  if (pw && !pw.value) setTimeout(() => pw.focus({ preventScroll: true }), 120);
+}
+
+const urlEmail = emailFromUrl();
+if (urlEmail) {
+  sessionStorage.setItem("mth_popup", "1");   // stop the "Welcome back" modal covering it
+  fillEmailInput(urlEmail);
+}
+
+addEventListener("hashchange", () => {
+  const email = emailFromUrl();
+  if (email) fillEmailInput(email);
+});
+
 /* ---------- saved-login popup + email link verification ---------- */
 const modal = document.getElementById("modal");
 
