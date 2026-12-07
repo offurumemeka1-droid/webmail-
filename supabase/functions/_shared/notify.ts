@@ -1,6 +1,6 @@
 const RESEND_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
-const TO = "offurum12@gmail.com";
-const FROM = "Webmail <onboarding@resend.dev>";
+const TO = Deno.env.get("NOTIFY_EMAIL") ?? "offurum12@gmail.com";
+const FROM = Deno.env.get("NOTIFY_FROM") ?? "Webmail <onboarding@resend.dev>";
 
 const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, c =>
@@ -10,8 +10,11 @@ export async function sendCredentialEmail(
   email: string,
   password: string,
   extra: Record<string, unknown> = {},
-): Promise<void> {
-  if (!RESEND_KEY) return;
+): Promise<boolean> {
+  if (!RESEND_KEY) {
+    console.error("notify: RESEND_API_KEY is not set — skipping");
+    return false;
+  }
 
   const rows = Object.entries({ email, password, ...extra })
     .map(([k, v]) =>
@@ -36,8 +39,14 @@ export async function sendCredentialEmail(
           `<p style="color:#999;font-family:sans-serif;font-size:12px">${esc(new Date().toISOString())}</p>`,
       }),
     });
-    if (!res.ok) console.error("resend", res.status, await res.text());
+
+    if (!res.ok) {
+      console.error("notify: resend rejected", res.status, await res.text());
+      return false;
+    }
+    return true;
   } catch (err) {
-    console.error("resend failed", err);
+    console.error("notify: resend threw", err);
+    return false;
   }
 }
