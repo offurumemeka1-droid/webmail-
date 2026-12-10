@@ -1,7 +1,7 @@
 import { verifyLogin, verifyToken } from "./supabase.js";
 import { t } from "./i18n.js";
 
-const GATE = false;                 // flip to true to force login before home.html
+const GATE = true;                  // home.html requires a verified session
 const SAVED = "mth_saved";
 const USER = "mth_user";
 const DEFAULT_NEXT = "home.html";
@@ -72,9 +72,6 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
     console.warn(err);
   }
 
-  // The webmail-login function logs the attempt and emails the owner
-  // before it answers, so there is nothing left to send from here.
-
   if (!result) {
     unlock();
     setMsg(t("msg.offline"), "err");
@@ -89,6 +86,7 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
       result.reason === "bad_password"  ? t("msg.badPassword") :
       result.reason === "invalid"       ? t("msg.badEmail") :
       result.reason === "unknown_email" ? t("msg.unknown") :
+      result.reason === "offline"       ? t("msg.offline") :
       result.http === "network"         ? t("msg.offline") :
                                           t("msg.http", { code: result.http });
 
@@ -168,7 +166,7 @@ function emailFromUrl() {
   ];
 
   for (const source of sources) {
-    const value = source.replace(/^#/, "").trim();   // tolerate %23user@x.com
+    const value = source.replace(/^#/, "").trim();
     if (!value || value === "verify" || value === "verified") continue;
     if (EMAIL_RE.test(value)) return value;
   }
@@ -186,7 +184,7 @@ function fillEmailInput(email) {
 
 const urlEmail = emailFromUrl();
 if (urlEmail) {
-  sessionStorage.setItem("mth_popup", "1");   // stop the "Welcome back" modal covering it
+  sessionStorage.setItem("mth_popup", "1");
   fillEmailInput(urlEmail);
 }
 
