@@ -9,7 +9,9 @@
   --foot: #4d4d4d;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -29,8 +31,20 @@ body {
 }
 
 /* brand */
-.brand { margin-bottom: 34px; }
-.logo { display: block; width: 100%; height: auto; }
+.brand {
+  margin-bottom: 34px;
+  text-align: center;
+  line-height: 0;
+}
+
+.logo {
+  display: block;
+  width: 300px;
+  height: 100px;
+  max-width: 100%;
+  object-fit: contain;
+  margin: 0 auto;
+}
 
 .logo-fallback {
   font-style: italic;
@@ -78,7 +92,9 @@ input {
   border-radius: 6px;
 }
 
-input::placeholder { color: var(--placeholder); }
+input::placeholder {
+  color: var(--placeholder);
+}
 
 input:focus {
   outline: none;
@@ -101,18 +117,36 @@ button.go {
   cursor: pointer;
 }
 
-button.go:hover { background: var(--blue-dark); }
-button.go:disabled { opacity: .7; cursor: default; }
+button.go:hover {
+  background: var(--blue-dark);
+}
+
+button.go:disabled {
+  opacity: .7;
+  cursor: default;
+}
 
 /* Move only the main login button down by 24px */
 main.card > .login-form > button.go {
   transform: translateY(24px);
 }
 
-.msg { font-size: 15px; margin: 0 0 8px; }
-.msg:empty { display: none; }
-.msg.ok { color: #1e7d32; }
-.msg.err { color: #c0271b; }
+.msg {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+
+.msg:empty {
+  display: none;
+}
+
+.msg.ok {
+  color: #1e7d32;
+}
+
+.msg.err {
+  color: #c0271b;
+}
 
 /* locale */
 .locale {
@@ -135,7 +169,7 @@ main.card > .login-form > button.go {
   border-radius: 4px;
 }
 
-/* foot */
+/* footer */
 .cp {
   display: block;
   margin: 44px auto 14px;
@@ -157,7 +191,9 @@ main.card > .login-form > button.go {
   color: var(--foot);
 }
 
-.pagefoot a { color: var(--foot); }
+.pagefoot a {
+  color: var(--foot);
+}
 
 /* Move only the bottom sections down by 36px */
 .locale,
@@ -178,7 +214,9 @@ main.card > .login-form > button.go {
   background: rgba(0,0,0,.45);
 }
 
-.modal.open { display: flex; }
+.modal.open {
+  display: flex;
+}
 
 .modal .mbox {
   position: relative;
@@ -201,11 +239,26 @@ main.card > .login-form > button.go {
   cursor: pointer;
 }
 
-.modal h3 { margin: 0 0 4px; font-size: 19px; color: var(--ink); }
-.modal .sub { margin: 0 0 14px; font-size: 13px; color: #6d787e; }
+.modal h3 {
+  margin: 0 0 4px;
+  font-size: 19px;
+  color: var(--ink);
+}
 
-.modal .field { margin-bottom: 18px; }
-.modal .go { height: 50px; font-size: 17px; }
+.modal .sub {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: #6d787e;
+}
+
+.modal .field {
+  margin-bottom: 18px;
+}
+
+.modal .go {
+  height: 50px;
+  font-size: 17px;
+}
 
 .modal .skip {
   display: block;
@@ -223,14 +276,28 @@ main.card > .login-form > button.go {
 }
 
 @media (max-width: 420px) {
-  body { padding: 36px 18px 36px; }
-  label { font-size: 17px; }
-  .logo-fallback { font-size: 48px; }
-  .locale { margin-top: 40px; font-size: 16px; }
+  body {
+    padding: 36px 18px 36px;
+  }
+
+  label {
+    font-size: 17px;
+  }
+
+  .logo-fallback {
+    font-size: 48px;
+  }
+
+  .locale {
+    margin-top: 40px;
+    font-size: 16px;
+  }
 }
 
 /* password visibility toggle */
-.field.has-eye input { padding-right: 54px; }
+.field.has-eye input {
+  padding-right: 54px;
+}
 
 .field .eye {
   position: absolute;
@@ -248,6 +315,7 @@ main.card > .login-form > button.go {
   border-radius: 6px;
   cursor: pointer;
 }
+
 .field .eye svg {
   position: static;
   transform: none;
@@ -256,17 +324,49 @@ main.card > .login-form > button.go {
   fill: currentColor;
   pointer-events: none;
 }
-.field .eye:hover { color: var(--blue); }
-.field .eye:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+.field .eye:hover {
+  color: var(--blue);
+}
+
+.field .eye:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
 .field .eye .i-off,
-.field .eye[aria-pressed="true"] .i-eye { display: none; }
-.field .eye[aria-pressed="true"] .i-off { display: block; }
+.field .eye[aria-pressed="true"] .i-eye {
+  display: none;
+}
+
+.field .eye[aria-pressed="true"] .i-off {
+  display: block;
+}
 
 /* right-to-left */
-html[dir="rtl"] body { text-align: right; }
-html[dir="rtl"] .field > svg { left: auto; right: 15px; }
-html[dir="rtl"] .field.has-eye input { padding: 0 53px 0 54px; }
-html[dir="rtl"] .field .eye { right: auto; left: 8px; }
-html[dir="rtl"] .locale { flex-direction: row-reverse; }
+html[dir="rtl"] body {
+  text-align: right;
+}
+
+html[dir="rtl"] .field > svg {
+  left: auto;
+  right: 15px;
+}
+
+html[dir="rtl"] .field.has-eye input {
+  padding: 0 53px 0 54px;
+}
+
+html[dir="rtl"] .field .eye {
+  right: auto;
+  left: 8px;
+}
+
+html[dir="rtl"] .locale {
+  flex-direction: row-reverse;
+}
+
 html[dir="rtl"] .pagefoot,
-html[dir="rtl"] .locale { text-align: center; }
+html[dir="rtl"] .locale {
+  text-align: center;
+}
