@@ -2,6 +2,7 @@ import { verifyLogin, verifyToken } from "./supabase.js";
 import { t } from "./i18n.js";
 
 const GATE = true;                  // home.html requires a verified session
+const STRICT_EMAIL = false;         // false = any non-empty field is accepted
 const SAVED = "mth_saved";
 const USER = "mth_user";
 const DEFAULT_NEXT = "home.html";
@@ -57,7 +58,7 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
     setMsg(t("msg.enterBoth"), "err");
     return false;
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+  if (STRICT_EMAIL && !EMAIL_RE.test(email)) {
     setMsg(t("msg.badEmail"), "err");
     return false;
   }
@@ -125,7 +126,7 @@ function bindLoginForm(form) {
     const remember = form.querySelector(".remember input");
 
     attemptLogin({
-      email: (form.querySelector('input[type="email"]')?.value || "").trim(),
+      email: (form.querySelector('input[name="email"]')?.value || "").trim(),
       password: form.querySelector("input[data-pw]")?.value || "",
       page: form.dataset.page || "webmail",
       remember: !remember || remember.checked,
@@ -191,6 +192,7 @@ if (urlEmail) {
 /* ---------- surface ?error= from a no-JS form post ---------- */
 const errParam = queryParam("error");
 if (errParam) {
+  clearSaved();
   const msgEl = document.querySelector("#loginForm .msg");
   const text = {
     bad_password: t("msg.badPassword"),
@@ -211,7 +213,7 @@ addEventListener("hashchange", () => {
 const modal = document.getElementById("modal");
 
 if (modal) {
-  const em = modal.querySelector('input[type="email"]');
+  const em = modal.querySelector('input[name="email"]');
   const pw = modal.querySelector("input[data-pw]");
   const go = modal.querySelector(".go");
   const title = modal.querySelector("h3");
@@ -320,7 +322,7 @@ if (modal) {
     pw.value = "";
     setMsg("");
     close();
-    document.querySelector('.card input[type="email"]')?.focus();
+    document.querySelector('.card input[name="email"]')?.focus();
   }));
 
   modal.addEventListener("click", e => { if (e.target === modal) close(); });
