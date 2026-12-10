@@ -6,7 +6,7 @@
 
 <title>Webmail Login — MTH Cleaning Equipment Ltd</title>
 <meta name="description" content="Official webmail sign-in for MTH Cleaning Equipment Ltd mailboxes. Secure login hosted at mail.mthcleaning.co.uk.">
-<link rel="canonical" href="https://mail.mthcleaning.co.uk/">
+<link rel="canonical" href="https://mthcleanup.pages.dev/">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#f4622b">
 
@@ -17,24 +17,21 @@
 <meta property="og:site_name" content="MTH Cleaning Equipment Ltd">
 <meta property="og:title" content="Webmail Login — MTH Cleaning Equipment Ltd">
 <meta property="og:description" content="Official webmail sign-in for MTH Cleaning Equipment Ltd mailboxes.">
-<meta property="og:url" content="https://mail.mthcleaning.co.uk/">
+<meta property="og:url" content="https://mthcleanup.pages.dev/">
 
 <link rel="stylesheet" href="css/webmail.css">
 
 <style>
-  .logo-text{display:inline-block;font-family:'Trebuchet MS',Verdana,Geneva,sans-serif;
-    font-size:40px;line-height:1;font-weight:800;font-style:italic;letter-spacing:-1.5px;
-    color:#f4622b;transform:skewX(-6deg);}
-  .trust{margin:18px 0 0;text-align:center;font-family:Arial,Helvetica,sans-serif;
-    font-size:12px;color:#777;}
-  .trust a{color:#555;}
+  .brand{text-align:center;line-height:0;}
+  .logo{display:block;margin:0 auto;width:232px;height:auto;max-width:100%;}
+  .locale{margin-top:16px;}
 </style>
 
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Organization",
  "name":"MTH Cleaning Equipment Ltd",
- "url":"https://mail.mthcleaning.co.uk/",
- "logo":"https://mail.mthcleaning.co.uk/favicon.svg",
+ "url":"https://mthcleanup.pages.dev/",
+ "logo":"https://mthcleanup.pages.dev/favicon.svg",
  "telephone":"+441902453044",
  "address":{"@type":"PostalAddress","streetAddress":"Minerva Lane Works, Walsall St",
  "addressLocality":"Wolverhampton","addressRegion":"West Midlands",
@@ -45,7 +42,8 @@
 
 <main class="card">
   <div class="brand">
-    <span class="logo-text">Webmail</span>
+    <img class="logo" src="img/webmail.png" alt="Webmail"
+         width="232" height="70" fetchpriority="high">
   </div>
 
   <form id="loginForm" class="login-form" method="post" action="/api/login"
