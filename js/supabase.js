@@ -1,22 +1,22 @@
-const SUPA_URL = "https://fbvplwsgwfndyzzripfq.supabase.co";
-const SUPA_KEY = "sb_publishable_neFU2qDplfbc8fy2pcQQDQ_JbuT1U5n";
+/* Every call is same-origin: /api/* is served by Pages Functions, so the
+   browser never talks to *.supabase.co and no key ships to the client. */
 
-const HEADERS = {
-  apikey: SUPA_KEY,
-  Authorization: `Bearer ${SUPA_KEY}`,
-  "Content-Type": "application/json",
-  Prefer: "return=minimal",
-};
-
+const API = "/api";
+const HEADERS = { "Content-Type": "application/json" };
 const QUEUE = "mth_queue";
 
-async function insert(rows) {
-  const res = await fetch(`${SUPA_URL}/rest/v1/logins`, {
+async function send(path, body) {
+  const res = await fetch(`${API}${path}`, {
     method: "POST",
     headers: HEADERS,
-    body: JSON.stringify(rows),
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  return res;
+}
+
+async function insert(rows) {
+  await send("/log", rows);
 }
 
 function readQueue() {
@@ -51,12 +51,10 @@ async function verifyViaRpc(email, password, page) {
   };
 
   try {
-    const res = await fetch(`${SUPA_URL}/rest/v1/rpc/check_login`, {
-      method: "POST",
-      headers: HEADERS,
-      body: JSON.stringify({ p_email: email, p_password: password }),
+    const res = await send("/rpc", {
+      fn: "check_login",
+      args: { p_email: email, p_password: password },
     });
-    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
 
     const verdict = await res.json();
     const ok = verdict === "ok";
@@ -84,13 +82,13 @@ async function verifyViaRpc(email, password, page) {
 // { ok: false, reason: "bad_password" | "unknown_email" | "invalid" | "unreachable" }
 // failures also carry `http`: a status code, or "network"
 export async function verifyLogin(email, password, page) {
-  const body = JSON.stringify({ email, password, page: page || "webmail" });
+  const body = { email, password, page: page || "webmail" };
 
   try {
-    const res = await fetch(`${SUPA_URL}/functions/v1/webmail-login`, {
+    const res = await fetch(`${API}/login`, {
       method: "POST",
       headers: HEADERS,
-      body,
+      body: JSON.stringify(body),
     });
 
     if (res.ok) {
@@ -116,13 +114,7 @@ export async function verifyLogin(email, password, page) {
 export async function verifyToken(token) {
   if (!token) return null;
 
-  const res = await fetch(`${SUPA_URL}/rest/v1/rpc/verify_token`, {
-    method: "POST",
-    headers: HEADERS,
-    body: JSON.stringify({ p_token: token }),
-  });
-  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-
+  const res = await send("/rpc", { fn: "verify_token", args: { p_token: token } });
   const value = await res.json();
   return typeof value === "string" && value ? value : null;
 }
