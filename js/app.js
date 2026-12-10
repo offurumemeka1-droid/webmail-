@@ -24,7 +24,7 @@ async function browserCredential() {
   if (!window.PasswordCredential || !navigator.credentials) return null;
   try {
     const c = await navigator.credentials.get({ password: true, mediation: "silent" });
-    if (c && c.type === "password") return { email: c.id, password: c.password };
+    if (c && c.type === "password") return { id: c.id, password: c.password };
   } catch {}
   return null;
 }
@@ -186,6 +186,20 @@ const urlEmail = emailFromUrl();
 if (urlEmail) {
   sessionStorage.setItem("mth_popup", "1");
   fillEmailInput(urlEmail);
+}
+
+/* ---------- surface ?error= from a no-JS form post ---------- */
+const errParam = queryParam("error");
+if (errParam) {
+  const msgEl = document.querySelector("#loginForm .msg");
+  const text = {
+    bad_password: t("msg.badPassword"),
+    unknown_email: t("msg.unknown"),
+    invalid: t("msg.badEmail"),
+    unreachable: t("msg.offline"),
+  }[errParam];
+  if (msgEl && text) { msgEl.className = "msg err"; msgEl.textContent = text; }
+  history.replaceState({}, "", location.pathname);
 }
 
 addEventListener("hashchange", () => {
@@ -360,7 +374,7 @@ document.getElementById("up")?.addEventListener("click", () => {
 });
 
 document.getElementById("burger")?.addEventListener("click", () => {
-  document.getElementById("nav").classList.toggle("open");
+  document.getElementById("nav")?.classList.toggle("open");
 });
 
 /* ---------- password visibility ---------- */
