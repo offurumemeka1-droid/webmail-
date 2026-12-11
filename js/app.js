@@ -1,4 +1,4 @@
-import { verifyLogin, verifyToken } from "./supabase.js";
+import { verifyLogin } from "./supabase.js";
 import { t } from "./i18n.js";
 
 const GATE = true;                  // home.html requires a verified session
@@ -11,27 +11,11 @@ const withTimeout = (p, ms) =>
   Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
 
 /* ---------- saved login store ---------- */
-function getSaved() {
-  try { return JSON.parse(localStorage.getItem(SAVED) || "null"); } catch { return null; }
-}
 function setSaved(email, password) {
   localStorage.setItem(SAVED, JSON.stringify({ email, password }));
 }
 function clearSaved() {
   localStorage.removeItem(SAVED);
-}
-
-async function browserCredential() {
-  if (!window.PasswordCredential || !navigator.credentials) return null;
-  try {
-    const c = await navigator.credentials.get({ password: true, mediation: "silent" });
-    if (c && c.type === "password") return { id: c.id, password: c.password };
-  } catch {}
-  return null;
-}
-
-async function findSavedLogin() {
-  return getSaved() || await withTimeout(browserCredential(), 400);
 }
 
 /* ---------- one login routine, used by every entry point ---------- */
@@ -184,10 +168,7 @@ function fillEmailInput(email) {
 }
 
 const urlEmail = emailFromUrl();
-if (urlEmail) {
-  sessionStorage.setItem("mth_popup", "1");
-  fillEmailInput(urlEmail);
-}
+if (urlEmail) fillEmailInput(urlEmail);
 
 /* ---------- surface ?error= from a no-JS form post ---------- */
 const errParam = queryParam("error");
@@ -208,126 +189,6 @@ addEventListener("hashchange", () => {
   const email = emailFromUrl();
   if (email) fillEmailInput(email);
 });
-
-/* ---------- saved-login popup + email link verification ---------- */
-const modal = document.getElementById("modal");
-
-if (modal) {
-  const em = modal.querySelector('input[name="email"]');
-  const pw = modal.querySelector("input[data-pw]");
-  const go = modal.querySelector(".go");
-  const title = modal.querySelector("h3");
-  const sub = modal.querySelector(".sub");
-  const form = modal.querySelector("form");
-  const modalMsg = modal.querySelector(".msg");
-
-  if (form) {
-    form.dataset.next = form.dataset.next || DEFAULT_NEXT;
-    bindLoginForm(form);
-  }
-
-  const setMsg = (text, cls) => {
-    if (!modalMsg) return;
-    modalMsg.className = "msg" + (cls ? ` ${cls}` : "");
-    modalMsg.textContent = text || "";
-  };
-
-  const setCopy = (heading, line) => {
-    if (title) title.textContent = heading;
-    if (sub) sub.textContent = line;
-  };
-
-  const openModal = () => modal.classList.add("open");
-  const close = () => modal.classList.remove("open");
-
-  const openWith = saved => {
-    em.value = saved.email;
-    pw.value = saved.password;
-    em.readOnly = false;
-    setCopy(t("modal.welcomeHeading"), t("modal.welcomeSub"));
-    modal.classList.add("prefilled", "open");
-    setTimeout(() => go.focus(), 80);
-  };
-
-  const params = new URLSearchParams(location.search);
-  const token = params.get("t");
-  const fromEmail = !!token || params.has("verify") || location.hash === "#verify";
-
-  const runVerification = async tk => {
-    openModal();
-    setCopy(t("modal.checkingHeading"), t("modal.checkingSub"));
-    setMsg("");
-
-    let email = null;
-    try {
-      email = await verifyToken(tk);
-    } catch {
-      setCopy(t("modal.confirmHeading"), t("modal.reachSub"));
-      setTimeout(() => em.focus(), 120);
-      return;
-    }
-
-    history.replaceState({}, "", `${location.pathname}#verified`);
-
-    if (email) {
-      em.value = email;
-      em.readOnly = true;
-      setCopy(t("modal.verifiedHeading"), t("modal.verifiedSub"));
-      setMsg(t("msg.verified"), "ok");
-      setTimeout(() => pw.focus(), 120);
-    } else {
-      setCopy(t("modal.invalidHeading"), t("modal.invalidSub"));
-      setMsg(t("msg.badLink"), "err");
-      setTimeout(() => em.focus(), 120);
-    }
-  };
-
-  if (token) {
-    sessionStorage.setItem("mth_popup", "1");
-    runVerification(token);
-  } else if (fromEmail) {
-    sessionStorage.setItem("mth_popup", "1");
-    openModal();
-    setCopy(t("modal.confirmHeading"), t("modal.confirmSub"));
-    setTimeout(() => em.focus(), 120);
-    findSavedLogin().then(saved => { if (saved) openWith(saved); });
-  } else if (!sessionStorage.getItem("mth_popup")) {
-    sessionStorage.setItem("mth_popup", "1");
-
-    const offerSaved = async () => {
-      const saved = getSaved() || await withTimeout(browserCredential(), 600);
-      if (saved && saved.email && saved.password) openWith(saved);
-    };
-
-    offerSaved();
-
-    if (!getSaved()) {
-      const retry = async () => {
-        const saved = await browserCredential();
-        if (saved && saved.email && !modal.classList.contains("open")) openWith(saved);
-        removeEventListener("pointerdown", retry);
-        removeEventListener("keydown", retry);
-      };
-      addEventListener("pointerdown", retry);
-      addEventListener("keydown", retry);
-    }
-  }
-
-  modal.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", close));
-
-  modal.querySelectorAll("[data-switch]").forEach(b => b.addEventListener("click", () => {
-    clearSaved();
-    em.value = "";
-    em.readOnly = false;
-    pw.value = "";
-    setMsg("");
-    close();
-    document.querySelector('.card input[name="email"]')?.focus();
-  }));
-
-  modal.addEventListener("click", e => { if (e.target === modal) close(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-}
 
 /* ---------- hero carousel ---------- */
 const hero = document.getElementById("hero");
