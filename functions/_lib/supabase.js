@@ -37,6 +37,14 @@ export function apiKey(env) {
   return key;
 }
 
+/* Null when the deployment env is usable, else the reason it is not.
+   Lets handlers answer with a precise reason instead of a bare 503. */
+export function configError(env) {
+  try { baseUrl(env); } catch (err) { return String((err && err.message) || err); }
+  try { apiKey(env); } catch (err) { return String((err && err.message) || err); }
+  return null;
+}
+
 export async function sb(env, path, init = {}) {
   const key = apiKey(env);
   return fetch(`${baseUrl(env)}${path}`, {
