@@ -1,4 +1,4 @@
-import { CORS, json, baseUrl, apiKey } from "../_lib/supabase.js";
+import { CORS, json, baseUrl, apiKey, sb } from "../_lib/supabase.js";
 
 export const onRequestOptions = () => new Response("ok", { headers: CORS });
 
@@ -12,7 +12,6 @@ export const onRequestGet = async ({ env }) => {
 
   if (out.url_valid && out.key_set) {
     try {
-      const { sb } = await import("../_lib/supabase.js");
       const res = await sb(env, "/rest/v1/webmail_accounts?select=id&limit=1");
       out.db_reachable = res.ok;
       out.db_status = res.status;
