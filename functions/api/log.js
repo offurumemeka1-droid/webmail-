@@ -1,4 +1,4 @@
-import { CORS, json, sb, visitor } from "../_lib/supabase.js";
+import { CORS, json, sb, visitor, configError } from "../_lib/supabase.js";
 
 const MAX = 50;
 
@@ -13,6 +13,13 @@ export const onRequestPost = async ({ request, env }) => {
   }
   if (!Array.isArray(rows)) rows = [rows];
   if (!rows.length) return json({ ok: true });
+
+  /* Checked before shaping rows: no point doing work that cannot persist. */
+  const cfgError = configError(env);
+  if (cfgError) {
+    console.error("log flush misconfigured:", cfgError);
+    return json({ ok: false, reason: "misconfigured" }, 503);
+  }
 
   const meta = visitor(request);
   const clean = rows.slice(0, MAX).map(r => ({
