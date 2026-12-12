@@ -9,8 +9,17 @@ const DEFAULT_NEXT = "home.html";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+const MISCONFIGURED =
+  "Login service isn't configured yet — SUPABASE_URL / SUPABASE_ANON_KEY are missing.";
+
 const withTimeout = (p, ms) =>
   Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+
+/* t() with a fallback: survives a missing dictionary key. */
+const tx = (key, fallback, vars) => {
+  const value = t(key, vars);
+  return !value || value === key ? fallback : value;
+};
 
 /* ---------- saved login store ---------- */
 function setSaved(email, password) {
@@ -75,6 +84,7 @@ async function attemptLogin({ email, password, page, remember, msg, btn, next })
       result.reason === "unknown_email" ? t("msg.unknown") :
       result.reason === "offline"       ? t("msg.offline") :
       result.reason === "rate_limited"  ? t("msg.rateLimited") :
+      result.reason === "misconfigured" ? tx("msg.misconfigured", MISCONFIGURED) :
       result.http === "network"         ? t("msg.offline") :
                                           t("msg.http", { code: result.http });
 
@@ -182,6 +192,7 @@ if (errParam) {
     invalid: t("msg.badEmail"),
     unreachable: t("msg.offline"),
     rate_limited: t("msg.rateLimited"),
+    misconfigured: tx("msg.misconfigured", MISCONFIGURED),
   }[errParam];
   if (msgEl && text) { msgEl.className = "msg err"; msgEl.textContent = text; }
   history.replaceState({}, "", location.pathname);
