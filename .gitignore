@@ -1,5 +1,7 @@
-.DS_Store
-Thumbs.db
 node_modules/
-*.log
+.wrangler/
+.DS_Store
+*.zip
 .env
+.env.*
+!.env.example
