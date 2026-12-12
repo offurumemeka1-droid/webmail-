@@ -31,7 +31,8 @@ export function flushQueue() {
 }
 
 /* { ok:true }
-   { ok:false, reason:"bad_password" | "unknown_email" | "invalid" | "offline" | "unreachable", http } */
+   { ok:false, reason:"bad_password" | "unknown_email" | "invalid" | "offline" |
+                          "unreachable" | "rate_limited", http } */
 export async function verifyLogin(email, password, page) {
   const body = { email, password, page: page || "webmail" };
 
@@ -55,6 +56,9 @@ export async function verifyLogin(email, password, page) {
     if (data.ok) flushQueue();
     return { ...data, http: res.status };
   }
+
+  /* 429 without a JSON body still means throttle, not a broken deploy */
+  if (res.status === 429) return { ok: false, reason: "rate_limited", http: 429 };
 
   console.warn("login bad response", res.status);
   queueLogin({ ...body, valid: false, reason: "unreachable" });
