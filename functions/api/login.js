@@ -1,4 +1,4 @@
-import { CORS, json, sb, sbRpc, visitor } from "../_lib/supabase.js";
+import { CORS, json, sb, sbRpc, visitor, configError } from "../_lib/supabase.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PAGES = new Set(["webmail", "home"]);
@@ -84,6 +84,14 @@ export const onRequestPost = async ({ request, env }) => {
 
   if (!email || !password || !EMAIL_RE.test(email) || password.length > MAX_PW) {
     return reply(form, page, { ok: false, reason: "invalid" }, 400);
+  }
+
+  /* Deployment env preflight: fail loudly and specifically, before touching KV
+     or Supabase, so a missing SUPABASE_URL / key is never reported as an outage. */
+  const cfgError = configError(env);
+  if (cfgError) {
+    console.error("login misconfigured:", cfgError);
+    return reply(form, page, { ok: false, reason: "misconfigured" }, 503);
   }
 
   if (await throttled(env, request)) {
